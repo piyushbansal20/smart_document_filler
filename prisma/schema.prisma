@@ -1,0 +1,53 @@
+// prisma/schema.prisma
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "sqlite"
+}
+
+model Template {
+  id               String   @id @default(cuid())
+  name             String
+  originalFileName String
+  originalFilePath String
+  documentType     String   // PDF or DOCX
+  parsedContent    String?  @default("")
+  previewData      String?  @default("") // JSON: html string or array of image paths
+  createdAt        DateTime @default(now())
+  updatedAt        DateTime @updatedAt
+
+  fields Field[]
+  jobs   Job[]
+}
+
+model Field {
+  id          String   @id @default(cuid())
+  templateId  String
+  name        String   // machine name: PURCHASER_NAME
+  label       String   // human: "Purchaser Name"
+  description String   @default("")
+  fieldType   String   @default("text") // text, date, pan, aadhaar, phone, email, number
+  pattern     String   @default("") // original blank pattern
+  position    String   @default("{}") // JSON: { page, offset, bbox }
+  order       Int      @default(0)
+  createdAt   DateTime @default(now())
+
+  template Template @relation(fields: [templateId], references: [id], onDelete: Cascade)
+}
+
+model Job {
+  id             String    @id @default(cuid())
+  templateId     String
+  type           String    // PARSE or FILL
+  status         String    @default("pending") // pending, processing, completed, failed
+  inputData      String?   @default("") // JSON: fill values
+  outputFilePath String?
+  error          String?
+  createdAt      DateTime  @default(now())
+  completedAt    DateTime?
+
+  template Template @relation(fields: [templateId], references: [id], onDelete: Cascade)
+}
